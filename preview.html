@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diary with Auth</title>
+
+<style>
+:root {
+    --bg: #1e1e2f;
+    --card: rgba(255,255,255,0.1);
+    --text: #fff;
+}
+
+.light {
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --text: #000;
+}
+
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* CENTER */
+.container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* CARD */
+.card {
+    backdrop-filter: blur(15px);
+    background: var(--card);
+    padding: 30px;
+    border-radius: 20px;
+    width: 320px;
+    text-align: center;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 10px;
+    border: none;
+}
+
+button {
+    padding: 10px 15px;
+    border-radius: 10px;
+    border: none;
+    background: #6c5ce7;
+    color: white;
+    cursor: pointer;
+    margin: 5px;
+}
+
+/* DIARY */
+.diary {
+    max-width: 800px;
+    margin: 30px auto;
+    padding: 20px;
+    backdrop-filter: blur(15px);
+    background: var(--card);
+    border-radius: 20px;
+}
+
+.event {
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 10px;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="container" id="loginPage">
+    <div class="card">
+        <h2>🔐 Login</h2>
+        <input id="loginUser" placeholder="Username">
+        <input id="loginPass" type="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+
+        <p>Don't have account?</p>
+        <button onclick="showSignup()">Sign Up</button>
+
+        <p id="loginError" style="color:red;"></p>
+    </div>
+</div>
+
+<!-- SIGNUP -->
+<div class="container hidden" id="signupPage">
+    <div class="card">
+        <h2>📝 Sign Up</h2>
+        <input id="signupUser" placeholder="New Username">
+        <input id="signupPass" type="password" placeholder="Password">
+        <button onclick="signup()">Create Account</button>
+
+        <p>Already have account?</p>
+        <button onclick="showLogin()">Login</button>
+
+        <p id="signupError" style="color:red;"></p>
+    </div>
+</div>
+
+<!-- DIARY -->
+<div id="diaryPage" class="hidden">
+    <div class="diary">
+        <h1>📔 My Diary</h1>
+
+        <button onclick="logout()">Logout</button>
+        <button onclick="toggleMode()">🌙 Mode</button>
+
+        <input type="date" id="date">
+        <textarea id="text" placeholder="Write your event..."></textarea>
+        <button onclick="add()">Add</button>
+
+        <div id="events"></div>
+    </div>
+</div>
+
+<script>
+let currentUser = "";
+
+// SWITCH PAGES
+function showSignup(){
+    loginPage.classList.add('hidden');
+    signupPage.classList.remove('hidden');
+}
+
+function showLogin(){
+    signupPage.classList.add('hidden');
+    loginPage.classList.remove('hidden');
+}
+
+// SIGNUP
+function signup(){
+    let user = signupUser.value.trim();
+    let pass = signupPass.value;
+
+    let users = JSON.parse(localStorage.getItem('users')) || [];
+
+    if(users.find(u => u.user === user)){
+        signupError.innerText = "Username already exists!";
+        return;
+    }
+
+    users.push({user, pass});
+    localStorage.setItem('users', JSON.stringify(users));
+
+    alert("Account created!");
+    showLogin();
+}
+
+// LOGIN
+function login(){
+    let user = loginUser.value.trim();
+    let pass = loginPass.value;
+
+    let users = JSON.parse(localStorage.getItem('users')) || [];
+
+    let valid = users.find(u => u.user === user && u.pass === pass);
+
+    if(valid){
+        currentUser = user;
+        loginPage.style.display='none';
+        diaryPage.classList.remove('hidden');
+        load();
+    } else {
+        loginError.innerText = "Invalid credentials!";
+    }
+}
+
+// LOGOUT
+function logout(){
+    currentUser = "";
+    diaryPage.classList.add('hidden');
+    loginPage.style.display='flex';
+}
+
+// ADD EVENT (user-wise)
+function add(){
+    let events = JSON.parse(localStorage.getItem('events_'+currentUser)) || [];
+    events.push({
+        date: date.value,
+        text: text.value
+    });
+    localStorage.setItem('events_'+currentUser, JSON.stringify(events));
+    text.value='';
+    load();
+}
+
+// LOAD EVENTS
+function load(){
+    let events = JSON.parse(localStorage.getItem('events_'+currentUser)) || [];
+    let container = document.getElementById('events');
+    container.innerHTML='';
+
+    events.forEach((e,i)=>{
+        container.innerHTML += `
+        <div class="event">
+            <b>${e.date}</b>
+            <p>${e.text}</p>
+            <button onclick="del(${i})">Delete</button>
+        </div>`;
+    });
+}
+
+// DELETE
+function del(i){
+    let events = JSON.parse(localStorage.getItem('events_'+currentUser));
+    events.splice(i,1);
+    localStorage.setItem('events_'+currentUser, JSON.stringify(events));
+    load();
+}
+
+// MODE
+function toggleMode(){
+    document.body.classList.toggle('light');
+}
+</script>
+
+</body>
+</html>
